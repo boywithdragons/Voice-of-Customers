@@ -43,10 +43,7 @@ Most feedback workflows break down in the same places: feedback gets scattered a
 ├── airtable-schema-check.json      # Utility workflow: verifies required Airtable fields
 ├── voc-rice-pipeline.json          # Main n8n workflow (import this)
 ├── airtable/
-│   └── issues-template.csv         # Airtable Issues table template/sample rows
-└── LinkedIn/
-    ├── LinkedIn-post.md            # Optional launch/post draft
-    └── video-demo-examples.md      # Optional demo script/examples
+    └── issues-template.csv         # Airtable Issues table template/sample rows
 ```
 
 ## Installation

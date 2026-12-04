@@ -1,0 +1,22 @@
+# --- Secrets / local n8n data: never commit these ---
+.env
+.env.*
+*.env
+*.key
+*.pem
+config
+.n8n/
+n8n-credentials*.json
+credentials*.json
+
+# --- Raw n8n exports that still contain real instance IDs / base IDs ---
+# Only the sanitized workflow should be tracked.
+*export*.json
+Voice of Customer*.json
+
+# --- OS / editor noise ---
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log

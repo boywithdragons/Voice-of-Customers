@@ -1,0 +1,134 @@
+{
+  "name": "Airtable Schema Check (VoC)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "### Airtable schema check (VoC)\n\n1. Attach an **Airtable Personal Access Token** credential (scope `schema.bases:read`) to *Fetch Tables*.\n2. Set `base_id` and `table_name` in *Airtable Target*.\n3. Execute this workflow. It lists **all** missing/misnamed fields at once.",
+        "height": 200,
+        "width": 520,
+        "color": 4
+      },
+      "id": "a1000000-0000-4000-8000-000000000001",
+      "name": "About",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {},
+      "id": "a1000000-0000-4000-8000-000000000002",
+      "name": "Run Schema Check",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 300]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "duplicateItem": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-01",
+              "name": "base_id",
+              "value": "appXXXXXXXXXXXXXX",
+              "type": "string"
+            },
+            {
+              "id": "cfg-02",
+              "name": "table_name",
+              "value": "Issues",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "id": "a1000000-0000-4000-8000-000000000003",
+      "name": "Airtable Target",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.airtable.com/v0/meta/bases/{{ $('Airtable Target').first().json.base_id }}/tables",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": false,
+        "sendHeaders": false,
+        "options": {}
+      },
+      "id": "a1000000-0000-4000-8000-000000000004",
+      "name": "Fetch Tables (Airtable API)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [440, 300],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": null,
+          "name": ""
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const REQUIRED = [\n  'Issue_ID', 'Pain_Point_Summary', 'Category', 'User_Segment', 'Product_Area',\n  'Urgency_Score', 'Mention_Count', 'Reach', 'Impact', 'Confidence', 'Effort',\n  'RICE_Score', 'ARR_At_Risk', 'Account_Name', 'Status', 'Source', 'Customer_Hash',\n  'First_Seen', 'Last_Seen', 'Dedup_Score', 'Raw_Redacted_Text'\n];\n\nconst cfg = $('Airtable Target').first().json;\nconst tables = $input.first().json.tables || [];\nconst table = tables.find((t) => t.name === cfg.table_name || t.id === cfg.table_name);\n\nif (!table) {\n  throw new Error(`Table ${cfg.table_name} not found. Available tables: ${tables.map((t) => t.name).join(', ') || '(none)'}`);\n}\n\nconst actual = (table.fields || []).map((f) => f.name);\nconst exact = new Set(actual);\nconst normalized = new Map(actual.map((n) => [String(n).trim().toLowerCase().replace(/[\\s-]+/g, '_'), n]));\n\nconst missing = REQUIRED.filter((f) => !exact.has(f));\nconst wrong = [];\nconst trulyMissing = [];\nfor (const f of missing) {\n  const near = normalized.get(f.toLowerCase());\n  if (near) wrong.push(`${near} should be ${f}`);\n  else trulyMissing.push(f);\n}\n\nif (missing.length) {\n  const parts = [];\n  if (trulyMissing.length) parts.push(`Missing (${trulyMissing.length}): ${trulyMissing.join(', ')}`);\n  if (wrong.length) parts.push(`Wrong name (${wrong.length}): ${wrong.join('; ')}`);\n  throw new Error(parts.join(' | '));\n}\n\nreturn [{\n  json: {\n    table: table.name,\n    field_count: actual.length,\n    result: 'All 21 required fields exist. The VoC workflow is ready to write.',\n    fields: REQUIRED\n  }\n}];"
+      },
+      "id": "a1000000-0000-4000-8000-000000000005",
+      "name": "Check 21 Fields",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [660, 300]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Run Schema Check": {
+      "main": [
+        [
+          {
+            "node": "Airtable Target",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Airtable Target": {
+      "main": [
+        [
+          {
+            "node": "Fetch Tables (Airtable API)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Tables (Airtable API)": {
+      "main": [
+        [
+          {
+            "node": "Check 21 Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "b2000000-0000-4000-8000-000000000001",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "id": "b2000000-0000-4000-8000-000000000002",
+  "tags": []
+}

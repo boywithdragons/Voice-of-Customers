@@ -1,0 +1,1715 @@
+{
+  "name": "Voice of Customer -> RICE -> PM Approval",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Voice of Customer -> RICE -> PM Approval\nMulti-channel feedback ingestion with **PII redaction**, **Gemini structured extraction**, **Qdrant semantic dedup**, **RICE scoring** and **Slack human-in-the-loop**.\n\n**Free-tier stack:** Google AI Studio (Gemini) | Qdrant Cloud | Airtable | Slack | Jira Cloud (optional)\n\n**Setup:** open **Workflow Config** and fill the placeholders. Credentials + Airtable schema are listed in the sticky \"Setup checklist\" below.\n",
+        "height": 212,
+        "width": 592,
+        "color": 4
+      },
+      "id": "677ec76c-765f-4494-8af4-86f09d015dc1",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1344,
+        1312
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {
+          "temperature": 0.1
+        }
+      },
+      "id": "e43db954-cc39-43ce-9beb-218e1c4ca648",
+      "name": "Gemini Flash (Extractor)1",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        544,
+        1920
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-embedding-2"
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1216,
+        1920
+      ],
+      "id": "4342f43b-d60e-443c-aba3-9b611df0d455",
+      "name": "Embeddings Google Gemini2",
+      "credentials": {
+        "googlePalmApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        2080,
+        2144
+      ],
+      "id": "787ab53e-be3d-43be-b1ad-115b72cb12bb",
+      "name": "Embeddings Google Gemini3",
+      "credentials": {
+        "googlePalmApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "voc-feedback",
+        "options": {}
+      },
+      "id": "c20c2e6a-2b01-42e8-903c-c6433b0beeeb",
+      "name": "Webhook Ingest",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -96,
+        1632
+      ],
+      "webhookId": "0f4b1d2a-7c61-4c8f-9a1e-6f3d2b9c8a10"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-01",
+              "name": "similarity_threshold",
+              "value": 0.85,
+              "type": "number"
+            },
+            {
+              "id": "cfg-02",
+              "name": "rice_threshold",
+              "value": 50,
+              "type": "number"
+            },
+            {
+              "id": "cfg-03",
+              "name": "airtable_base_id",
+              "value": "appXXXXXXXXXXXXXX",
+              "type": "string"
+            },
+            {
+              "id": "cfg-04",
+              "name": "airtable_table_name",
+              "value": "Issues",
+              "type": "string"
+            },
+            {
+              "id": "cfg-05",
+              "name": "qdrant_collection",
+              "value": "voc_issue_index",
+              "type": "string"
+            },
+            {
+              "id": "cfg-06",
+              "name": "slack_channel_id",
+              "value": "CXXXXXXXXXX",
+              "type": "string"
+            },
+            {
+              "id": "cfg-07",
+              "name": "jira_project_key",
+              "value": "VOC",
+              "type": "string"
+            },
+            {
+              "id": "cfg-08",
+              "name": "pipeline_version",
+              "value": "1.0.0",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "0840a3a9-7915-462a-b8e3-5a97df689ae3",
+      "name": "Workflow Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        128,
+        1696
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "Voice of Customer - feedback intake",
+        "formDescription": "Paste raw customer feedback. It will be PII-redacted, classified, deduplicated, scored and routed to a PM when needed.",
+        "formFields": {
+          "values": [
+            {
+              "fieldName": "feedback_text",
+              "fieldLabel": "Raw feedback",
+              "fieldType": "textarea",
+              "placeholder": "Tell us what went wrong or what you need...",
+              "requiredField": true
+            },
+            {
+              "fieldName": "source",
+              "fieldLabel": "Channel",
+              "fieldType": "dropdown",
+              "defaultValue": "form",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "slack"
+                  },
+                  {
+                    "option": "zendesk"
+                  },
+                  {
+                    "option": "intercom"
+                  },
+                  {
+                    "option": "app_store"
+                  },
+                  {
+                    "option": "g2"
+                  },
+                  {
+                    "option": "form"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldName": "customer_email",
+              "fieldLabel": "Reporter email (hashed, never stored)",
+              "fieldType": "email"
+            },
+            {
+              "fieldName": "account_domain",
+              "fieldLabel": "Account domain (for ARR lookup)",
+              "placeholder": "acme-corp.com"
+            },
+            {
+              "fieldName": "product_area",
+              "fieldLabel": "Product area (optional)",
+              "placeholder": "Billing"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f0fa294f-2a7f-4e0d-98f1-9502895f4547",
+      "name": "Demo Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.4,
+      "position": [
+        -96,
+        1824
+      ],
+      "webhookId": "4118802e-2d24-48b5-af94-76e5ffebb0dd"
+    },
+    {
+      "parameters": {
+        "text": "={{ $json.redacted_text }}",
+        "attributes": {
+          "attributes": [
+            {
+              "name": "pain_point_summary",
+              "description": "One sentence (max 25 words) describing the underlying customer pain. No names, emails or account identifiers.",
+              "required": true
+            },
+            {
+              "name": "category",
+              "description": "Exactly one of: Bug, UX Friction, Feature Request, Pricing.",
+              "required": true
+            },
+            {
+              "name": "user_segment",
+              "description": "Exactly one of: Enterprise, SMB, Free. Infer from plan/ARR language and default to Free.",
+              "required": true
+            },
+            {
+              "name": "urgency_score",
+              "type": "number",
+              "description": "Integer 1-5. 5 = outage, data loss or blocker. 1 = nice to have.",
+              "required": true
+            },
+            {
+              "name": "product_area",
+              "description": "Short product area or feature name, for example Billing, Search, Mobile App, API.",
+              "required": true
+            },
+            {
+              "name": "sentiment",
+              "description": "Exactly one of: Negative, Neutral, Positive.",
+              "required": true
+            }
+          ]
+        },
+        "options": {
+          "systemPromptTemplate": "You are the Voice-of-Customer extraction engine for a B2B SaaS product. The text was already PII-redacted: never invent names, emails, phone numbers or account identifiers, and never copy placeholder tokens such as [EMAIL] into your summary. Extract only what the text explicitly supports. When a field is ambiguous use the conservative option: category UX Friction, user_segment Free, urgency_score 3. Answer with the structured schema only."
+        }
+      },
+      "id": "c9dfe6a7-241b-4fca-9377-d8f589b50523",
+      "name": "Extract Insights using Gemini",
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1.2,
+      "position": [
+        544,
+        1696
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// STEP 3 - Merge deterministic context with the LLM output,\n// clamp values to the allowed taxonomy and re-check for PII leaks.\nconst src = $('Normalize & Redact PII').first().json;\nconst llm = $json ?? {};\n\nconst clean = (v) => String(v ?? '').trim();\n\nfunction pick(value, allowed, fallback) {\n  const v = clean(value).toLowerCase();\n  if (!v) return fallback;\n  const exact = allowed.find((a) => a.toLowerCase() === v);\n  if (exact) return exact;\n  const partial = allowed.find((a) => v.length > 2 && (a.toLowerCase().includes(v) || v.includes(a.toLowerCase())));\n  return partial ?? fallback;\n}\n\nconst CATEGORIES = ['Bug', 'UX Friction', 'Feature Request', 'Pricing'];\nconst SEGMENTS = ['Enterprise', 'SMB', 'Free'];\nconst SENTIMENTS = ['Negative', 'Neutral', 'Positive'];\n\nconst category = pick(llm.category, CATEGORIES, 'UX Friction');\nconst userSegment = pick(llm.user_segment, SEGMENTS, 'Free');\nconst sentiment = pick(llm.sentiment, SENTIMENTS, 'Negative');\n\nlet urgency = parseInt(String(llm.urgency_score ?? ''), 10);\nif (!Number.isFinite(urgency)) urgency = 3;\nurgency = Math.min(5, Math.max(1, urgency));\n\nlet summary = clean(llm.pain_point_summary).replace(/\\s+/g, ' ').slice(0, 240);\nif (!summary) summary = 'Customer reported an unspecified issue';\n\n// Defence in depth: the model must not echo PII back into the structured record.\nconst emailLeak = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}/.test(summary);\nconst numberLeak = /\\+?\\d[\\d ()-]{10,}\\d/.test(summary);\nsummary = summary.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}/g, '[EMAIL]');\n\nconst productArea = clean(llm.product_area || src.product_area_hint || 'General').slice(0, 60) || 'General';\nconst shortId = String(src.feedback_id).replace('fb_', '').slice(-6).toUpperCase();\n\nreturn {\n  json: {\n    ...src,\n    issue_id: 'VOC-' + shortId,\n    pain_point_summary: summary,\n    category,\n    user_segment: userSegment,\n    sentiment,\n    urgency_score: urgency,\n    product_area: productArea,\n    embedding_text: [category, userSegment, productArea, summary].join(' | '),\n    llm_model: 'gemini-2.5-flash',\n    post_llm_pii_leak: emailLeak || numberLeak,\n    extraction_ok: true,\n  },\n};"
+      },
+      "id": "659d1f82-f194-4974-a02b-966a5ce66900",
+      "name": "Merge & Validate Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        848,
+        1696
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// STEP 4 - Mock CRM lookup (stands in for HubSpot / Salesforce).\n// Replace this node with an HTTP Request or HubSpot node when a real CRM is connected.\nconst MOCK_CRM = {\n  'acme-corp.com': { account_name: 'Acme Corp', arr: 240000, plan: 'Enterprise', csm_owner: 'priya' },\n  'northwind.io': { account_name: 'Northwind', arr: 86000, plan: 'Enterprise', csm_owner: 'arjun' },\n  'globex.dev': { account_name: 'Globex', arr: 32000, plan: 'SMB', csm_owner: 'meera' },\n  'smallbiz.co': { account_name: 'SmallBiz Co', arr: 4200, plan: 'SMB', csm_owner: 'self-serve' },\n};\n\nconst item = $json;\nconst domain = String(item.account_domain || '').toLowerCase();\nconst hit = MOCK_CRM[domain];\nconst fallbackArr = { Enterprise: 150000, SMB: 20000, Free: 0 }[item.user_segment];\nconst arr = hit ? hit.arr : (fallbackArr ?? 0);\n\nreturn {\n  json: {\n    ...item,\n    crm: {\n      account_name: hit ? hit.account_name : (domain === 'unknown' || !domain ? 'Unknown account' : domain),\n      arr,\n      plan: hit ? hit.plan : item.user_segment,\n      csm_owner: hit ? hit.csm_owner : 'unassigned',\n      matched: Boolean(hit),\n      source: 'mock-crm',\n    },\n  },\n};"
+      },
+      "id": "40ac5eec-4511-4c39-b0b3-9e00bcc196d9",
+      "name": "Mock CRM Lookup (ARR)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1056,
+        1696
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "load",
+        "qdrantCollection": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Workflow Config').first().json.qdrant_collection }}"
+        },
+        "prompt": "={{ $('Merge & Validate Data').first().json.embedding_text }}",
+        "topK": 3,
+        "options": {
+          "contentPayloadKey": "content",
+          "metadataPayloadKey": "metadata"
+        }
+      },
+      "id": "d651e375-c6cb-41ef-8328-01620475a5c7",
+      "name": "Qdrant Semantic Search",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
+      "typeVersion": 1.3,
+      "position": [
+        1232,
+        1696
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "qdrantApi": {
+          "id": null,
+          "name": ""
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// STEP 5b - Turn the vector-search hits into a dedup decision.\n// The search node runs with \"continue on error\" + \"always output data\",\n// so a missing/empty collection still yields a valid (new issue) result.\nconst cfg = $('Workflow Config').first().json;\nconst threshold = Number(cfg.similarity_threshold ?? 0.85);\nconst context = $('Merge & Validate Data').first().json;\n\nconst hits = $input.all();\nlet best = null;\nlet searchError = null;\n\nfor (const entry of hits) {\n  const j = entry.json ?? {};\n  if (j.error) {\n    searchError = typeof j.error === 'string' ? j.error : (j.error.message ?? JSON.stringify(j.error));\n    continue;\n  }\n  const score = Number(j.score);\n  if (!Number.isFinite(score)) continue;\n  const meta = (j.document && j.document.metadata) ? j.document.metadata : (j.metadata ?? {});\n  if (!best || score > best.score) {\n    best = { score, meta, content: (j.document && j.document.pageContent) ? j.document.pageContent : null };\n  }\n}\n\nconst bestScore = best ? Number(best.score.toFixed(4)) : 0;\nconst hasRecordId = Boolean(best && best.meta && best.meta.issue_record_id);\nconst isDuplicate = Boolean(best) && best.score >= threshold && hasRecordId;\n\nreturn [{\n  json: {\n    ...context,\n    vector_search_ok: !searchError,\n    vector_search_error: searchError,\n    similarity_threshold: threshold,\n    best_match_score: bestScore,\n    best_match_summary: best ? best.content : null,\n    is_duplicate: isDuplicate,\n    matched_issue_record_id: isDuplicate ? best.meta.issue_record_id : null,\n    matched_issue_id: isDuplicate ? (best.meta.issue_id ?? null) : null,\n    matched_mention_count: isDuplicate ? Number(best.meta.mention_count ?? 1) : 0,\n    dedup_reason: searchError\n      ? 'vector search unavailable -> treated as new'\n      : (isDuplicate ? 'similarity >= threshold' : 'no similar issue found'),\n  },\n}];"
+      },
+      "id": "b43dae4a-19ea-4132-9fea-29ee4ac1a8a6",
+      "name": "Dedup Decision",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        1696
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-duplicate",
+              "leftValue": "={{ $json.is_duplicate }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "52d6c1dc-5999-43a7-933f-bb90a9b23f98",
+      "name": "Is Duplicate?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1776,
+        1696
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "value": "=https://airtable.com/appXXXXXXXXXXXXXX/tblXXXXXXXXXXXXXX/viwXXXXXXXXXXXXXX",
+          "mode": "url"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblXXXXXXXXXXXXXX",
+          "mode": "list",
+          "cachedResultName": "Issues",
+          "cachedResultUrl": "https://airtable.com/appXXXXXXXXXXXXXX/tblXXXXXXXXXXXXXX"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Pain_Point_Summary": "={{ $('Extract Insights using Gemini').item.json.output.pain_point_summary }}",
+            "User_Segment": "={{ $('Merge & Validate Data').item.json.user_segment }}",
+            "Urgency_Score": "={{ $('Merge & Validate Data').item.json.urgency_score }}",
+            "Issue_ID": "={{ $('Merge & Validate Data').item.json.issue_id }}",
+            "Category": "={{ $('Merge & Validate Data').item.json.category }}",
+            "Product_Area": "={{ $('Merge & Validate Data').item.json.product_area }}",
+            "Source": "={{ $('Normalize & Redact PII').item.json.source }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Issue_ID",
+              "displayName": "Issue_ID",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Pain_Point_Summary",
+              "displayName": "Pain_Point_Summary",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Category",
+              "displayName": "Category",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "User_Segment",
+              "displayName": "User_Segment",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Product_Area",
+              "displayName": "Product_Area",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Urgency_Score",
+              "displayName": "Urgency_Score",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Mention_Count",
+              "displayName": "Mention_Count",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Reach",
+              "displayName": "Reach",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Impact",
+              "displayName": "Impact",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Confidence",
+              "displayName": "Confidence",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Effort",
+              "displayName": "Effort",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "RICE_Score",
+              "displayName": "RICE_Score",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "ARR_At_Risk",
+              "displayName": "ARR_At_Risk",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Account_Name",
+              "displayName": "Account_Name",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "Awaiting PM",
+                  "value": "Awaiting PM"
+                },
+                {
+                  "name": "Triaged",
+                  "value": "Triaged"
+                },
+                {
+                  "name": "Approved",
+                  "value": "Approved"
+                }
+              ],
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Source",
+              "displayName": "Source",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Customer_Hash",
+              "displayName": "Customer_Hash",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "First_Seen",
+              "displayName": "First_Seen",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Last_Seen",
+              "displayName": "Last_Seen",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Dedup_Score",
+              "displayName": "Dedup_Score",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Raw_Redacted_Text",
+              "displayName": "Raw_Redacted_Text",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "typecast": false
+        }
+      },
+      "id": "bcd6d50a-494c-4c8d-af48-b5d6396bb20f",
+      "name": "Create New Issue",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        2048,
+        1824
+      ],
+      "alwaysOutputData": false,
+      "credentials": {
+        "airtableTokenApi": {
+          "id": null,
+          "name": ""
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "qdrantCollection": {
+          "__rl": true,
+          "value": "={{ $('Workflow Config').item.json.qdrant_collection }}",
+          "mode": "id"
+        },
+        "options": {
+          "contentPayloadKey": "content",
+          "metadataPayloadKey": "metadata"
+        }
+      },
+      "id": "b8e362ac-0a4f-40b7-8628-b55aaae93e32",
+      "name": "Index Issue in Qdrant",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
+      "typeVersion": 1.3,
+      "position": [
+        2240,
+        1936
+      ],
+      "credentials": {
+        "qdrantApi": {
+          "id": null,
+          "name": ""
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// STEP 1 - Normalise every ingestion channel + redact PII/secrets.\n// Runs in \"Run Once for Each Item\" mode.\n// Nothing identifiable leaves this node: emails, phones, cards and API\n// keys are masked BEFORE the text is sent to a third-party LLM.\nconst input = $json ?? {};\nconst body = (input.body && typeof input.body === 'object') ? input.body : {};\n\nconst text = String(\n  input.feedback_text ??\n  body.text ??\n  body.feedback ??\n  body.message ??\n  input.text ??\n  (typeof input.body === 'string' ? input.body : '')\n).trim();\n\nconst sourceRaw = String(input.source ?? body.source ?? (input.feedback_text ? 'form' : 'webhook')).toLowerCase();\nconst allowedSources = ['slack', 'zendesk', 'intercom', 'app_store', 'g2', 'form', 'webhook', 'email'];\nconst source = allowedSources.includes(sourceRaw) ? sourceRaw : 'other';\n\nconst email = String(input.customer_email ?? body.customer_email ?? body.email ?? '').trim().toLowerCase();\nconst domain = String(\n  input.account_domain ?? body.account_domain ?? (email.includes('@') ? email.split('@').pop() : '')\n).trim().toLowerCase().replace(/^https?:\\/\\//, '');\n\n// Deterministic pseudonym: lets us count unique reporters without storing the email.\nfunction fingerprint(value) {\n  let a = 0x811c9dc5;\n  let b = 0x01000193;\n  for (let i = 0; i < value.length; i++) {\n    a = Math.imul(a ^ value.charCodeAt(i), 0x01000193) >>> 0;\n    b = Math.imul(b + value.charCodeAt(i) * (i + 7), 0x85ebca6b) >>> 0;\n  }\n  return a.toString(16).padStart(8, '0') + b.toString(16).padStart(8, '0');\n}\nconst customerHash = email ? 'h_' + fingerprint(email + '|voc-salt') : 'anonymous';\n\n// Guardrail rules. Order matters: secrets before phone/card heuristics.\nconst rules = [\n  { key: 'api_key', re: /\\b(?:sk-[A-Za-z0-9_-]{16,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{30,})\\b/g, mask: '[API_KEY]' },\n  { key: 'jwt', re: /\\beyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}\\b/g, mask: '[TOKEN]' },\n  { key: 'bearer', re: /\\b(?:bearer|basic)\\s+[A-Za-z0-9._~+/=-]{12,}/gi, mask: '[TOKEN]' },\n  { key: 'email', re: /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}/g, mask: '[EMAIL]' },\n  { key: 'credit_card', re: /\\b(?:\\d[ -]*?){13,19}\\b/g, mask: '[CARD]' },\n  { key: 'ssn', re: /\\b\\d{3}-\\d{2}-\\d{4}\\b/g, mask: '[SSN]' },\n  { key: 'ipv4', re: /\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b/g, mask: '[IP]' },\n  { key: 'phone', re: /(?<!\\d)(?:\\+?\\d{1,3}[\\s.-]?)?(?:\\(\\d{2,4}\\)[\\s.-]?)?\\d(?:[\\s.-]?\\d){8,13}(?!\\d)/g, mask: '[PHONE]' },\n];\n\nlet redacted = text;\nconst redactionLog = {};\nfor (const rule of rules) {\n  const hits = redacted.match(rule.re);\n  if (hits && hits.length) {\n    redactionLog[rule.key] = hits.length;\n    redacted = redacted.replace(rule.re, rule.mask);\n  }\n}\nredacted = redacted.replace(/\\s+/g, ' ').trim().slice(0, 2000);\n\nif (redacted.length < 10) {\n  throw new Error('Feedback text is empty or too short (<10 chars) after normalisation and redaction.');\n}\n\nreturn {\n  json: {\n    feedback_id: 'fb_' + $now.toMillis() + '_' + Math.random().toString(36).slice(2, 8),\n    source,\n    received_at: $now.toISO(),\n    customer_hash: customerHash,\n    account_domain: domain || 'unknown',\n    product_area_hint: String(input.product_area ?? body.product_area ?? '').trim(),\n    redacted_text: redacted,\n    raw_text_length: text.length,\n    pii_found: Object.keys(redactionLog).length > 0,\n    redaction_summary: redactionLog,\n    guardrail: 'pii-redaction-v1',\n  },\n};"
+      },
+      "id": "6088d10d-f16f-47b1-8718-c271201f6c60",
+      "name": "Normalize & Redact PII",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        352,
+        1696
+      ]
+    },
+    {
+      "parameters": {
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Workflow Config').first().json.airtable_base_id }}"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Workflow Config').first().json.airtable_table_name }}"
+        },
+        "id": "={{ $json.matched_issue_record_id }}",
+        "options": {}
+      },
+      "id": "9345fecb-e874-4154-b05f-d59eb00bd383",
+      "name": "Get Existing Issue",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        2032,
+        1616
+      ],
+      "alwaysOutputData": false,
+      "credentials": {
+        "airtableTokenApi": {
+          "id": null,
+          "name": ""
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $('Merge & Validate Data').first().json.embedding_text }}",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "issue_record_id",
+                "value": "={{ $('Create New Issue').first().json.id }}"
+              },
+              {
+                "name": "issue_id",
+                "value": "={{ $('Merge & Validate Data').first().json.issue_id }}"
+              },
+              {
+                "name": "category",
+                "value": "={{ $('Merge & Validate Data').first().json.category }}"
+              },
+              {
+                "name": "user_segment",
+                "value": "={{ $('Merge & Validate Data').first().json.user_segment }}"
+              },
+              {
+                "name": "pain_point_summary",
+                "value": "={{ $('Merge & Validate Data').first().json.pain_point_summary }}"
+              },
+              {
+                "name": "source",
+                "value": "={{ $('Merge & Validate Data').first().json.source }}"
+              },
+              {
+                "name": "status",
+                "value": "New"
+              },
+              {
+                "name": "mention_count",
+                "value": 1
+              }
+            ]
+          }
+        }
+      },
+      "id": "317a5372-6310-46a5-b038-dc5e77490b20",
+      "name": "Issue Document Loader",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        2320,
+        2144
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// STEP 6 - RICE = (Reach x Impact x Confidence) / Effort\n// Reach is expressed in \"affected users\" so scores are comparable across channels.\nconst cfg = $('Workflow Config').first().json;\nconst ctx = $('Merge & Validate Data').first().json;\nconst dedup = $('Dedup Decision').first().json;\nconst crm = $('Mock CRM Lookup (ARR)').first().json.crm ?? {};\nconst record = $json ?? {};\nconst fields = record.fields ?? {};\nconst recordId = record.id ?? null;\n\nif (!recordId) {\n  throw new Error('Airtable did not return a record id, cannot persist the RICE score.');\n}\n\nconst priorMentions = dedup.is_duplicate ? Number(dedup.matched_mention_count ?? fields.Mention_Count ?? 1) : 0;\nconst mentionCount = dedup.is_duplicate ? priorMentions + 1 : 1;\n\nconst SEGMENT_REACH = { Free: 10, SMB: 50, Enterprise: 200 };\n// Use the CRM plan when the domain matched (authoritative), otherwise the LLM segment.\nconst reachSegment = crm.matched && crm.plan ? crm.plan : (ctx.user_segment ?? 'Free');\nconst reach = mentionCount * (SEGMENT_REACH[reachSegment] ?? 10);\n\nconst IMPACT = { 1: 0.25, 2: 0.5, 3: 1, 4: 2, 5: 3 };\nconst arr = Number(crm.arr ?? 0);\nconst arrMultiplier = arr >= 100000 ? 1.5 : arr >= 25000 ? 1.25 : arr > 0 ? 1.1 : 1;\nconst impact = Number(((IMPACT[ctx.urgency_score] ?? 1) * arrMultiplier).toFixed(2));\n\nlet confidence = 0.8;\nif (ctx.raw_text_length >= 160 && ctx.urgency_score >= 3) confidence = 0.9;\nif (ctx.raw_text_length < 80) confidence = 0.6;\nif (dedup.vector_search_ok === false) confidence -= 0.1;\nif (ctx.post_llm_pii_leak) confidence -= 0.1;\nconfidence = Number(Math.max(0.4, Math.min(0.95, confidence)).toFixed(2));\n\nconst EFFORT = { Pricing: 2, Bug: 3, 'UX Friction': 5, 'Feature Request': 8 };\nconst effort = EFFORT[ctx.category] ?? 5;\n\nconst riceScore = Number(((reach * impact * confidence) / effort).toFixed(1));\nconst riceThreshold = Number(cfg.rice_threshold ?? 50);\nconst aboveThreshold = riceScore >= riceThreshold;\n\nreturn {\n  json: {\n    issue_record_id: recordId,\n    issue_id: fields.Issue_ID ?? ctx.issue_id,\n    pain_point_summary: ctx.pain_point_summary,\n    category: ctx.category,\n    user_segment: ctx.user_segment,\n    product_area: ctx.product_area,\n    urgency_score: ctx.urgency_score,\n    sentiment: ctx.sentiment,\n    source: ctx.source,\n    customer_hash: ctx.customer_hash,\n    feedback_id: ctx.feedback_id,\n    redacted_text: ctx.redacted_text,\n    account_name: crm.account_name ?? 'Unknown account',\n    arr_at_risk: arr,\n    csm_owner: crm.csm_owner ?? 'unassigned',\n    is_duplicate: dedup.is_duplicate,\n    dedup_score: dedup.best_match_score ?? 0,\n    mention_count: mentionCount,\n    reach,\n    impact,\n    confidence,\n    effort,\n    rice_score: riceScore,\n    rice_threshold: riceThreshold,\n    above_threshold: aboveThreshold,\n    status_before: fields.Status ?? 'New',\n    formula: '(' + reach + ' x ' + impact + ' x ' + confidence + ') / ' + effort + ' = ' + riceScore,\n  },\n};"
+      },
+      "id": "40667c22-8564-4fd0-b271-9bc0429d2e54",
+      "name": "Compute RICE Score",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2240,
+        1616
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "value": "=https://airtable.com/appXXXXXXXXXXXXXX/tblXXXXXXXXXXXXXX/viwXXXXXXXXXXXXXX",
+          "mode": "url"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblXXXXXXXXXXXXXX",
+          "mode": "list",
+          "cachedResultName": "Issues",
+          "cachedResultUrl": "https://airtable.com/appXXXXXXXXXXXXXX/tblXXXXXXXXXXXXXX"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Issue_ID": "={{ $json.issue_id }}",
+            "RICE_Score": "={{ $json.rice_score }}",
+            "Pain_Point_Summary": "={{ $('Extract Insights using Gemini').item.json.output.pain_point_summary }}",
+            "Urgency_Score": "={{ $('Extract Insights using Gemini').item.json.output.urgency_score }}",
+            "Mention_Count": "={{ $json.mention_count }}",
+            "Reach": "={{ $json.reach }}",
+            "Impact": "={{ $json.impact }}",
+            "Confidence": "={{ $json.confidence }}",
+            "Effort": "={{ $json.effort }}",
+            "ARR_At_Risk": "={{ $json.arr_at_risk }}",
+            "Account_Name": "={{ $json.account_name }}",
+            "Status": "={{ $json.status_before === 'Approved' ? 'Approved' : ($json.above_threshold ? 'Awaiting PM' : 'Triaged') }}",
+            "Dedup_Score": "={{ $json.dedup_score }}",
+            "Raw_Redacted_Text": "={{ $json.redacted_text }}",
+            "User_Segment": "={{ $('Extract Insights using Gemini').item.json.output.user_segment }}",
+            "Customer_Hash": "={{ $('Merge & Validate Data').item.json.customer_hash }}"
+          },
+          "matchingColumns": [
+            "Issue_ID"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true,
+              "removed": false
+            },
+            {
+              "id": "Issue_ID",
+              "displayName": "Issue_ID",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Pain_Point_Summary",
+              "displayName": "Pain_Point_Summary",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Category",
+              "displayName": "Category",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "User_Segment",
+              "displayName": "User_Segment",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Product_Area",
+              "displayName": "Product_Area",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Urgency_Score",
+              "displayName": "Urgency_Score",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Mention_Count",
+              "displayName": "Mention_Count",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Reach",
+              "displayName": "Reach",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Impact",
+              "displayName": "Impact",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Confidence",
+              "displayName": "Confidence",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Effort",
+              "displayName": "Effort",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "RICE_Score",
+              "displayName": "RICE_Score",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "ARR_At_Risk",
+              "displayName": "ARR_At_Risk",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Account_Name",
+              "displayName": "Account_Name",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "Awaiting PM",
+                  "value": "Awaiting PM"
+                },
+                {
+                  "name": "Triaged",
+                  "value": "Triaged"
+                },
+                {
+                  "name": "Approved",
+                  "value": "Approved"
+                }
+              ],
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Source",
+              "displayName": "Source",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Customer_Hash",
+              "displayName": "Customer_Hash",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "First_Seen",
+              "displayName": "First_Seen",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Last_Seen",
+              "displayName": "Last_Seen",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Dedup_Score",
+              "displayName": "Dedup_Score",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Raw_Redacted_Text",
+              "displayName": "Raw_Redacted_Text",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "fa93010c-9fb3-4cf6-a893-b360fc757c6f",
+      "name": "Save RICE Score",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        2432,
+        1616
+      ],
+      "alwaysOutputData": false,
+      "credentials": {
+        "airtableTokenApi": {
+          "id": null,
+          "name": ""
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-rice",
+              "leftValue": "={{ $json.fields.RICE_Score }}",
+              "rightValue": "={{ $('Workflow Config').first().json.rice_threshold }}",
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            },
+            {
+              "id": "cond-status",
+              "leftValue": "={{ $json.fields.Status }}",
+              "rightValue": "Approved",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "be20277f-d644-4598-9920-3ed98a5358bb",
+      "name": "Needs PM Approval?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2608,
+        1616
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "operation": "sendAndWait",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "CXXXXXXXXXX",
+          "mode": "list",
+          "cachedResultName": "your-channel"
+        },
+        "message": "=*VoC approval needed - {{ $json.fields.Issue_ID }} (RICE {{ $json.fields.RICE_Score }})*\n\n*{{ $json.fields.Pain_Point_Summary }}*\n\n*Category:* {{ $json.fields.Category }}  |  *Segment:* {{ $json.fields.User_Segment }}  |  *Urgency:* {{ $json.fields.Urgency_Score }}/5\n*Account:* {{ $json.fields.Account_Name }} (ARR ${{ $json.fields.ARR_At_Risk }})\n*Mentions:* {{ $json.fields.Mention_Count }}  |  *Dedup score:* {{ $json.fields.Dedup_Score }}\n*RICE:* {{ $json.fields.RICE_Score }}  (Reach {{ $json.fields.Reach }} x Impact {{ $json.fields.Impact }} x Confidence {{ $json.fields.Confidence }} / Effort {{ $json.fields.Effort }})\n*Issue:* {{ $json.fields.Issue_ID }}  |  *Source:* {{ $json.fields.Source }}\n\nApprove to create the Jira Epic, or dismiss to close the loop.",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "approveLabel": "Approve & Create Jira Epic",
+            "disapproveLabel": "Dismiss"
+          }
+        },
+        "options": {}
+      },
+      "id": "5ca3e769-87bc-490f-a3cb-2334aff96d41",
+      "name": "Slack PM Approval",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        2832,
+        1600
+      ],
+      "webhookId": "c7d1e2f3-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": null,
+          "name": ""
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-approved",
+              "leftValue": "={{ $json.data?.approved ?? $json.approved ?? false }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "id": "3b7b83ca-008e-4ffe-a864-029f564e22ab",
+      "name": "PM Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3024,
+        1600
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Workflow Config').first().json.airtable_base_id }}"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Workflow Config').first().json.airtable_table_name }}"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $('Save RICE Score').first().json.id }}",
+            "Status": "Approved",
+            "Last_Seen": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "babd35c9-3759-4f7b-9fc8-3c40085d74d6",
+      "name": "Mark Approved",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        3280,
+        1504
+      ],
+      "alwaysOutputData": false,
+      "credentials": {
+        "airtableTokenApi": {
+          "id": null,
+          "name": ""
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "CXXXXXXXXXX",
+          "mode": "list",
+          "cachedResultName": "your-channel"
+        },
+        "text": "=:white_check_mark: *Approved for an Epic* - {{ $('Compute RICE Score').first().json.issue_id }}\n*{{ $('Compute RICE Score').first().json.pain_point_summary }}*\nRICE {{ $('Compute RICE Score').first().json.rice_score }}  |  {{ $('Compute RICE Score').first().json.category }}  |  {{ $('Compute RICE Score').first().json.user_segment }}  |  ARR ${{ $('Compute RICE Score').first().json.arr_at_risk }}\nAirtable: {{ 'https://airtable.com/' + $('Workflow Config').first().json.airtable_base_id }}/{{ $('Save RICE Score').first().json.id }}",
+        "otherOptions": {}
+      },
+      "id": "9f3b8d4a-14d4-4475-997b-098040669188",
+      "name": "Slack Approved Notice",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        3600,
+        1504
+      ],
+      "webhookId": "27aa5b00-94f2-40b7-add5-074ec6a5893e",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": null,
+          "name": ""
+        }
+      }
+    },
+    {
+      "parameters": {
+        "project": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "issueType": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "summary": "=VoC Epic: {{ $('Compute RICE Score').first().json.pain_point_summary }}",
+        "additionalFields": {
+          "description": "=RICE {{ $('Compute RICE Score').first().json.rice_score }} - {{ $('Compute RICE Score').first().json.category }} / {{ $('Compute RICE Score').first().json.user_segment }}\n\nPain point: {{ $('Compute RICE Score').first().json.pain_point_summary }}\nAccount: {{ $('Compute RICE Score').first().json.account_name }} (ARR ${{ $('Compute RICE Score').first().json.arr_at_risk }})\nMentions: {{ $('Compute RICE Score').first().json.mention_count }}\nRICE breakdown: {{ $('Compute RICE Score').first().json.formula }}\nVoC issue: {{ $('Compute RICE Score').first().json.issue_id }}\nAirtable: {{ 'https://airtable.com/' + $('Workflow Config').first().json.airtable_base_id }}/{{ $('Save RICE Score').first().json.id }}"
+        }
+      },
+      "id": "00c7f06a-c9c3-494d-ba12-3c29def6c706",
+      "name": "Create Jira Epic (optional)",
+      "type": "n8n-nodes-base.jira",
+      "typeVersion": 1,
+      "position": [
+        3824,
+        1504
+      ],
+      "credentials": {
+        "jiraSoftwareCloudApi": {
+          "id": null,
+          "name": ""
+        }
+      },
+      "disabled": true,
+      "notes": "Optional. Free Jira Cloud plan works. Select the project and the Epic issue type once you enable this node."
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Workflow Config').first().json.airtable_base_id }}"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Workflow Config').first().json.airtable_table_name }}"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "078f8909-d6f7-4780-9783-1d6b81b0a304",
+      "name": "Mark Dismissed",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        3296,
+        1712
+      ],
+      "alwaysOutputData": false,
+      "credentials": {
+        "airtableTokenApi": {
+          "id": null,
+          "name": ""
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "551c0dc3-4665-4240-a5df-24e640268897",
+      "name": "Auto-Triaged",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2816,
+        1824
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gemini Flash (Extractor)1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Extract Insights using Gemini",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini2": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Qdrant Semantic Search",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini3": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Index Issue in Qdrant",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook Ingest": {
+      "main": [
+        [
+          {
+            "node": "Workflow Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Workflow Config": {
+      "main": [
+        [
+          {
+            "node": "Normalize & Redact PII",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Demo Form": {
+      "main": [
+        [
+          {
+            "node": "Workflow Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Insights using Gemini": {
+      "main": [
+        [
+          {
+            "node": "Merge & Validate Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge & Validate Data": {
+      "main": [
+        [
+          {
+            "node": "Mock CRM Lookup (ARR)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mock CRM Lookup (ARR)": {
+      "main": [
+        [
+          {
+            "node": "Qdrant Semantic Search",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Qdrant Semantic Search": {
+      "main": [
+        [
+          {
+            "node": "Dedup Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dedup Decision": {
+      "main": [
+        [
+          {
+            "node": "Is Duplicate?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Duplicate?": {
+      "main": [
+        [
+          {
+            "node": "Get Existing Issue",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create New Issue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create New Issue": {
+      "main": [
+        [
+          {
+            "node": "Compute RICE Score",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Index Issue in Qdrant",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize & Redact PII": {
+      "main": [
+        [
+          {
+            "node": "Extract Insights using Gemini",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Existing Issue": {
+      "main": [
+        [
+          {
+            "node": "Compute RICE Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Issue Document Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Index Issue in Qdrant",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compute RICE Score": {
+      "main": [
+        [
+          {
+            "node": "Save RICE Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save RICE Score": {
+      "main": [
+        [
+          {
+            "node": "Needs PM Approval?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs PM Approval?": {
+      "main": [
+        [
+          {
+            "node": "Slack PM Approval",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Auto-Triaged",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack PM Approval": {
+      "main": [
+        [
+          {
+            "node": "PM Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PM Approved?": {
+      "main": [
+        [
+          {
+            "node": "Mark Approved",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Dismissed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Approved": {
+      "main": [
+        [
+          {
+            "node": "Slack Approved Notice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack Approved Notice": {
+      "main": [
+        [
+          {
+            "node": "Create Jira Epic (optional)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "0652c888-b89d-4280-b865-a9e484d99df2",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "9e392cef51c74706151f1e4ad1b3b7318d7372337fe4685a9ba8e0cb9bfcbd38"
+  },
+  "nodeGroups": [],
+  "id": "ENg7rKikmMNZDxAn",
+  "tags": []
+}
